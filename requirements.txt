@@ -1,0 +1,12 @@
+# Core
+numpy
+pandas
+scikit-learn
+scipy
+
+# ML frameworks
+xgboost
+torch
+
+# Metrics/printing
+tqdm

@@ -49,6 +49,16 @@ def eval_competition(comp_csv: str, scaler_json: str, feature_order_json: str, c
     missing = [c for c in FEATURES if c not in df.columns]
     if missing:
         raise ValueError(f"competitionData missing columns: {missing}")
+    
+    # Add engineered features
+    eps = 1e-6
+    df["pt_ratio"]      = df["pt"] / (df["ptSvrJet"] + eps)
+    df["sv_pt_frac"]    = df["ptSvrJet"] / (df["pt"] + eps)
+    df["track_frac"]    = df["nTrk"] / (df["nTrkJet"].clip(lower=1))
+    df["log_fdChi2"]    = np.log1p(df["fdChi2"].clip(lower=0))
+    df["log_ipChi2Sum"] = np.log1p(df["ipChi2Sum"].clip(lower=0))
+    df["mcor_over_m"]   = df["mCor"] / (df["m"].abs() + eps)
+    
     with open(scaler_json) as f: scaler = json.load(f)
     with open(feature_order_json) as f: feature_order = json.load(f)
     with open(cal_json) as f: Tcal = json.load(f)["T_cal"]

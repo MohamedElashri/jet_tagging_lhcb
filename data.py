@@ -14,7 +14,9 @@ ALL_COLUMNS = [
 # Features: exclude mc_flavour to avoid label leakage
 FEATURES = [
     "PT","ETA","drSvrJet","fdChi2","fdrMin","m","mCor","mCorErr",
-    "nTrk","nTrkJet","pt","ptSvrJet","tau","ipChi2Sum"
+    "nTrk","nTrkJet","pt","ptSvrJet","tau","ipChi2Sum",
+    "pt_ratio","sv_pt_frac","track_frac","log_fdChi2","log_ipChi2Sum","mcor_over_m"
+
 ]
 LABEL_COL = "y"   # 0=b, 1=c, 2=l
 
@@ -46,8 +48,20 @@ def load_merged(bjet_csv: str, cjet_csv: str, ljet_csv: str) -> pd.DataFrame:
     c = _attach_label(_load_csv(cjet_csv, ALL_COLUMNS), 1)
     l = _attach_label(_load_csv(ljet_csv, ALL_COLUMNS), 2)
     df = pd.concat([b, c, l], ignore_index=True)
+
+    # --- engineered features ---
+    eps = 1e-6
+    df["pt_ratio"]      = df["pt"] / (df["ptSvrJet"] + eps)
+    df["sv_pt_frac"]    = df["ptSvrJet"] / (df["pt"] + eps)
+    df["track_frac"]    = df["nTrk"] / (df["nTrkJet"].clip(lower=1))
+    df["log_fdChi2"]    = np.log1p(df["fdChi2"].clip(lower=0))
+    df["log_ipChi2Sum"] = np.log1p(df["ipChi2Sum"].clip(lower=0))
+    df["mcor_over_m"]   = df["mCor"] / (df["m"].abs() + eps)
+    # ---------------------------
+
     df = df.sample(frac=1.0, random_state=42).reset_index(drop=True)
     return df
+
 
 def build_splits(df: pd.DataFrame, test_size=0.15, val_size=0.15, seed=42) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     X = df[FEATURES].values.astype(np.float32)
